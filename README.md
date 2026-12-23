@@ -17,6 +17,8 @@
 
 ## 输出内容
 
+每次执行后，回复末尾自动附上《算法与模型反馈》，记录运行情况、可复核的问题、修改建议与回归测试计划。零命中或部分失败也会说明原因和检查盲区。报告仅在当前对话展示，不自动上传、训练或修改偏好。
+
 《文献审核与选题报告》包含筛选说明、文献清单、引用证据表、逐篇评述、横向比较和选题建议，可按任务范围调整。无法核实的内容会标明缺失材料和待查事项。
 
 [查看完整审核规则](SKILL.md)
@@ -69,4 +71,4 @@ Search OpenAlex or Crossref, check DOI metadata via Crossref, read a specific lo
 
 [输入字段与排序规则](SKILL.md#可选的混合检索与多样性排序) · 运行 `python scripts/rerank.py`，从标准输入读取 JSON。执行 `python scripts/test_rerank.py` 检查排序行为。
 
-Offline reranking preserves review tiers, reports missing concepts and supports optional local embeddings. Feedback is opt-in and only breaks ties within a group. Scores describe retrieval order, not research quality.
+Offline reranking preserves review tiers, reports missing concepts and supports optional local embeddings. Personal preference learning is opt-in and only breaks ties within a group. Scores describe retrieval order, not research quality.
