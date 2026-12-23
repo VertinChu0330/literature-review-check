@@ -42,3 +42,13 @@ The skill produces structured literature and evidence tables, individual paper a
 Run `python scripts/feedback.py` with one JSON request on stdin. Explicit project feedback only reorders equally eligible candidates. Local storage is unencrypted and requires a persistent private home directory.
 
 [接口及隔离规则](SKILL.md#可选的本地反馈学习) · 本地验证 `python scripts/test_feedback.py`
+
+
+## 文献库连接 / Library integration
+
+- OpenAlex 检索候选论文，Crossref 按 DOI 核对题名和出版信息。OpenAlex 密钥通过环境变量 `OPENALEX_API_KEY` 配置。
+- 通过 Zotero 桌面端本地 API 只读访问指定的个人合集，或使用 CSL JSON 文件交换书目。支持题名、作者、摘要、出版信息与来源链接，实际字段取决于来源。无需上传 PDF 或反馈记录。
+- SQLite 按项目保存选定条目。默认不自动保存、不自动学习。已有数据库首次保存或导出时自动添加元数据表。
+- [调用规则](SKILL.md#可选文献库连接) · `python scripts/test_catalog.py` · `python scripts/test_feedback.py`
+
+Search OpenAlex, check DOI metadata via Crossref, read a specific local Zotero collection and exchange CSL JSON. Project storage is local. No automatic cloud sync or attachment transfer.
