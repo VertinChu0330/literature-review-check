@@ -56,6 +56,8 @@ Search OpenAlex or Crossref, check DOI metadata via Crossref, read a specific lo
 
 ## 混合检索与排序 / Hybrid reranking
 
+支持双语查询词扩展，按研究目标、场景、方法、数据与结局指标核对审核者提供的证据。明确违反硬条件的记录予以排除，缺少关键证据的记录保留待核验。程序不自行翻译或判断原文。
+
 对当前已审核文献进行中英文 BM25 短语匹配、概念覆盖复核、RRF 排名融合和 MMR 多样性排序。保留审核分档和反向证据。默认使用 Python 3.10+ 标准库，不连接外部模型服务。
 
 |模式|运行要求|
