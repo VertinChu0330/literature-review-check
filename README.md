@@ -20,3 +20,16 @@
 《文献审核与选题报告》包含筛选说明、文献清单、引用证据表、逐篇评述、横向比较和选题建议，可按任务范围调整。无法核实的内容会标明缺失材料和待查事项。
 
 [查看完整审核规则](SKILL.md)
+
+
+## English overview
+
+Literature Review Check is a bilingual academic research skill for screening papers, verifying citations and evaluating the strength of research evidence.
+
+- Screen papers against explicit research requirements and verify bibliographic records, corrections and retractions.
+- Check journal quartiles by ranking system, subject category and year.
+- Review every retrieved paper individually, with evidence locations, strengths, limitations and citation recommendations.
+- Evaluate methodological quality separately from relevance and journal prestige.
+- Compare comparable research findings, test candidate research gaps against additional literature, and propose feasible, falsifiable research topics.
+
+The skill produces structured literature and evidence tables, individual paper assessments, comparative synthesis and research suggestions. It requires an agent with access to relevant research sources for online verification; unavailable full texts and ranking records are reported as unverified. It is not a substitute for expert peer review or independent systematic-review screening.
