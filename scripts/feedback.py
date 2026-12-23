@@ -1,4 +1,5 @@
 """Local project feedback. Python 3.10+, standard library only."""
+import catalog
 import hashlib
 import json
 import sqlite3
@@ -39,6 +40,10 @@ def run(req, root=None):
                         vote INTEGER, undone INTEGER DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP);
                 """)
                 return {"initialized": True}
+            if action in ("save", "export_csl"):
+                db.execute("CREATE TABLE IF NOT EXISTS catalog(id TEXT PRIMARY KEY, metadata TEXT NOT NULL)")
+            if action == "export_csl":
+                return catalog.export(db.execute("SELECT papers.*, metadata FROM papers LEFT JOIN catalog USING(id) ORDER BY papers.id"))
             if action == "save":
                 for p in req["papers"]:
                     paper, title = key(p["id"]), key(p["title"])
@@ -46,6 +51,13 @@ def run(req, root=None):
                     if old and old[0] != title:
                         raise ValueError("ID already belongs to a different title")
                     db.execute("INSERT OR IGNORE INTO papers VALUES(?,?)", (paper, title))
+                    if "DOI" in p or "author" in p or "issued" in p:
+                        meta = catalog.paper(p, paper)
+                        if meta["id"] != paper:
+                            raise ValueError("Use normalized DOI as ID")
+                        if "openalex_retracted" in p:
+                            meta["openalex_retracted"] = p["openalex_retracted"]
+                        db.execute("INSERT OR REPLACE INTO catalog VALUES(?,?)", (paper, json.dumps(meta)))
                 return {"saved": len(req["papers"])}
             if action in ("feedback", "undo"):
                 paper, feature = key(req["id"]), key(req["feature"])
