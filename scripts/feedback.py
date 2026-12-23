@@ -30,6 +30,8 @@ def run(req, root=None):
     db.row_factory = sqlite3.Row
     try:
         with db:
+            if action in ("save", "feedback", "undo"):
+                db.execute("BEGIN IMMEDIATE")
             if action == "init":
                 db.executescript("""
                     CREATE TABLE papers(id TEXT PRIMARY KEY, title TEXT NOT NULL);
@@ -39,8 +41,11 @@ def run(req, root=None):
                 return {"initialized": True}
             if action == "save":
                 for p in req["papers"]:
-                    db.execute("INSERT INTO papers VALUES(?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title",
-                               (key(p["id"]), key(p["title"])))
+                    paper, title = key(p["id"]), key(p["title"])
+                    old = db.execute("SELECT title FROM papers WHERE id=?", (paper,)).fetchone()
+                    if old and old[0] != title:
+                        raise ValueError("ID already belongs to a different title")
+                    db.execute("INSERT OR IGNORE INTO papers VALUES(?,?)", (paper, title))
                 return {"saved": len(req["papers"])}
             if action in ("feedback", "undo"):
                 paper, feature = key(req["id"]), key(req["feature"])
@@ -56,6 +61,10 @@ def run(req, root=None):
                     return {"undone": old[0]}
                 else:
                     vote = {"accept": 1, "reject": 0, "clear": None}[req["decision"]]
+                prev = db.execute("SELECT seq,vote FROM events WHERE paper=? AND feature=? AND undone=0 ORDER BY seq DESC LIMIT 1",
+                                  (paper, feature)).fetchone()
+                if (prev[1] if prev else None) == vote:
+                    return {"event": prev[0] if prev else None, "active_vote": vote, "unchanged": True}
                 seq = db.execute("INSERT INTO events(paper,feature,vote) VALUES(?,?,?)",
                                  (paper, feature, vote)).lastrowid
                 return {"event": seq, "active_vote": vote}
@@ -66,16 +75,28 @@ def run(req, root=None):
             if action != "rank":
                 raise ValueError("Unknown action")
             counts = {f: [0, 0] for f in FEATURES}
-            for row in db.execute("""SELECT feature,vote FROM events WHERE seq IN
+            votes = {}
+            for row in db.execute("""SELECT paper,feature,vote FROM events WHERE seq IN
                     (SELECT max(seq) FROM events WHERE undone=0 GROUP BY paper,feature) AND vote IS NOT NULL"""):
+                votes[row["paper"], row["feature"]] = row["vote"]
                 counts[row["feature"]][row["vote"]] += 1
+            seen = set()
             result = []
             for item in req["candidates"]:
-                key(item["id"])
+                paper = key(item["id"])
+                if paper in seen:
+                    raise ValueError("Duplicate candidate ID: deduplicate before ranking")
+                seen.add(paper)
                 if type(item["tier"]) is not int:
                     raise ValueError("Integer tier required")
                 feature = item.get("feature")
-                reject, accept = counts[feature] if feature is not None else (0, 0)
+                if feature is not None and feature not in FEATURES:
+                    raise ValueError("Unknown feature")
+                reject, accept = counts.get(feature, (0, 0))
+                # Leave this paper out of its own preference estimate.
+                own = votes.get((paper, feature))
+                accept -= int(own == 1)
+                reject -= int(own == 0)
                 result.append(dict(item, accept=accept, reject=reject,
                                    preference=(1 + accept) / (2 + accept + reject)))
             return sorted(result, key=lambda x: (x["tier"], -x["preference"]))
