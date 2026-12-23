@@ -30,4 +30,24 @@ def crossref(url):
 page = catalog.query(dict(action="crossref_search", query="test", limit=2,
                           start=2, journals_only=True), crossref)
 assert page["items"][0]["id"] == d and page["skipped"] == 1
+with TemporaryDirectory() as root:
+    run("init")
+    run("init", "B")
+    thin = dict(id=d, DOI=d, title="Test")
+    run("save", papers=[dict(thin, author=[{"literal":"A"}], issued={"date-parts":[[2022]]}, abstract="text")])
+    baseline = run("export_csl")
+    run("save", papers=[thin])
+    assert len(baseline) == 1 and run("export_csl") == baseline and not run("export_csl", "B")
+    try:
+        run("save", papers=[dict(id="tmp",title="New"), dict(thin, issued={"date-parts":[[2023]]})])
+    except ValueError:
+        assert run("export_csl") == baseline
+    else:
+        raise AssertionError("conflict")
+try:
+    catalog.query(dict(action="import_csl", items=[thin, dict(id="x")]))
+except ValueError as e:
+    assert "item 2 (id=x)" in str(e) and "title" in str(e)
+else:
+    raise AssertionError("title")
 print("PASS")
