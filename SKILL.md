@@ -141,9 +141,12 @@ feature 限 replication（复现）、field_data（实地数据）、open_data�
 |action|输入和结果|
 |---|---|
 |search|query 为检索词，OpenAlex 返回 total 和 items。可用环境变量 OPENALEX_API_KEY，不在对话、代码或日志中写密钥。|
+|crossref_search|以 query 查询 Crossref 书目，limit 控制页大小，start 为记录偏移量，journals_only 为 true 时限定期刊文章类型。返回 source、total、items 和 skipped（本页缺少题名或 DOI 的记录数）。|
 |verify|doi 必填，title 可选。返回 Crossref record 与 title_match，仅比较忽略大小写和空白的标题，不代表研究可信。|
 |zotero|仅在用户指定个人库合集后传 collection 八位合集键。读取本机 Zotero 桌面端已启用的 Local API，返回条目列表。|
 |import_csl|items 为用户指定的 CSL JSON 文献数组，返回规范化条目列表。|
+
+OpenAlex 限流或不可用时，若当前任务允许向 Crossref 发送公开查询词，则用 crossref_search 补检并说明来源变化。限定来源时不自动切换。检索和 DOI 回查同源时只确认记录一致，不算独立验证。期刊类型不保证经过同行评议。先排查术语歧义和偏题项，再对合格文献分档排序。禁止用反馈提升不合格论文。
 
 search 与 zotero 用 limit（默认 25，上限 100）及 start（从 0 按整页递增）分页。说明实际覆盖范围。接口故障、限流或无返回不得解释为无研究。无法访问本机 Zotero 时使用用户提供的 CSL JSON 文件。
 
