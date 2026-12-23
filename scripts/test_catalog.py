@@ -23,4 +23,11 @@ with TemporaryDirectory() as root:
     assert len(out) == 1 and out[0]["abstract"] == "one two"
     assert catalog.query(dict(action="import_csl", items=out))[0]["id"] == d
     assert run("export_csl", "B") == []
+def crossref(url):
+    assert "type%3Ajournal-article" in url and "offset=2" in url
+    return {"message": {"total-results": 4, "items": [
+        {"DOI": d, "title": ["Test"]}, {"DOI": d}]}}
+page = catalog.query(dict(action="crossref_search", query="test", limit=2,
+                          start=2, journals_only=True), crossref)
+assert page["items"][0]["id"] == d and page["skipped"] == 1
 print("PASS")
