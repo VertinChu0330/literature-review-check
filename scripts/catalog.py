@@ -32,6 +32,8 @@ def doi(value):
 
 
 def paper(data, fallback=None):
+    if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not data["title"].strip():
+        raise ValueError("title must be a nonempty string")
     title = data["title"].strip()
     ident = doi(data.get("DOI"))
     if not title or not (ident or fallback):
@@ -60,7 +62,14 @@ def query(req, fetch=get):
         return {"record": record, "title_match": norm(req["title"]) == norm(record["title"])
                 if req.get("title") else None}
     if action == "import_csl":
-        return [paper(p, str(p["id"]) if p.get("id") else None) for p in req["items"]]
+        result = []
+        for n, item in enumerate(req["items"], 1):
+            ident = item.get("id") if isinstance(item, dict) else None
+            try:
+                result.append(paper(item, str(ident) if ident is not None else None))
+            except ValueError as exc:
+                raise ValueError(f"CSL item {n} (id={ident}): {exc}") from None
+        return result
     start, limit = req.get("start", 0), req.get("limit", 25)
     if type(start) != int or start < 0 or type(limit) != int or not 1 <= limit <= 100:
         raise ValueError("Invalid pagination")
