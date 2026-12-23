@@ -27,7 +27,28 @@ with TemporaryDirectory() as root:
     assert call("rank", candidates=c) == after
     call("feedback", decision="clear", **args)
     assert call("rank", candidates=c) == before
-    for _ in range(3):
+    for _ in range(2):
         call("undo", **args)
     assert call("rank", candidates=c) == before
+    assert all(e["undone"] for e in call("history"))
+    for decision in ("accept", "reject"):
+        call("feedback", decision=decision, **args)
+        assert call("feedback", decision=decision, **args)["unchanged"]
+        own = call("rank", candidates=[dict(args, tier=1)])[0]
+        assert own["preference"] == 0.5 and own["accept"] == own["reject"] == 0
+        assert call("rank", candidates=c) != before
+        call("undo", **args)
+        assert call("rank", candidates=c) == before
+    for action, data in [
+        ("rank", dict(candidates=c+[dict(id=" x ", tier=2)])),
+        ("save", dict(papers=[dict(id="q", title="new"), dict(id="p", title="other")])),
+        ("rank", dict(candidates=[dict(id="x", tier=1, feature="invalid")]))
+    ]:
+        try:
+            call(action, **data)
+        except ValueError:
+            continue
+        raise AssertionError(action)
+    assert call("library") == [dict(id="p", title="private")]
+    assert call("history", "B") == []
     print("PASS")
