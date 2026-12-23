@@ -52,3 +52,19 @@ Run `python scripts/feedback.py` with one JSON request on stdin. Explicit projec
 - [调用规则](SKILL.md#可选文献库连接) · `python scripts/test_catalog.py` · `python scripts/test_feedback.py`
 
 Search OpenAlex or Crossref, check DOI metadata via Crossref, read a specific local Zotero collection and exchange CSL JSON. Project storage is local. No automatic cloud sync or attachment transfer.
+
+
+## 混合检索与排序 / Hybrid reranking
+
+对当前已审核文献进行中英文 BM25 短语匹配、概念覆盖复核、RRF 排名融合和 MMR 多样性排序。保留审核分档和反向证据。默认使用 Python 3.10+ 标准库，不连接外部模型服务。
+
+|模式|运行要求|
+|---|---|
+|lexical|无需第三方依赖|
+|lsa|scikit-learn，使用当前批次的潜在语义分析|
+|local|sentence-transformers 与可信的本地 safetensors 模型目录 LRC_MODEL_DIR|
+|vectors|自行提供同一模型生成的查询和文献向量|
+
+[输入字段与排序规则](SKILL.md#可选的混合检索与多样性排序) · 运行 `python scripts/rerank.py`，从标准输入读取 JSON。执行 `python scripts/test_rerank.py` 检查排序行为。
+
+Offline reranking preserves review tiers, reports missing concepts and supports optional local embeddings. Feedback is opt-in and only breaks ties within a group. Scores describe retrieval order, not research quality.
