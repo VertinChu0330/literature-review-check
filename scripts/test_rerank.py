@@ -54,6 +54,12 @@ class Ranking(unittest.TestCase):
                 result = rerank.run(dict(query="source", candidates=self.docs, learn=True, project=project), root)
                 self.assertEqual(result["items"][0]["id"], first)
 
+    def test_language_mismatch(self):
+        result = rerank.run(dict(query="无匹配", candidates=self.docs))
+        self.assertTrue(result["warning"])
+        self.assertFalse(any(x["matched"] for x in result["items"]))
+        self.assertEqual([x["id"] for x in result["items"]], list("abc"))
+
     def test_duplicates(self):
         self.docs.append(self.docs[0])
         with self.assertRaises(ValueError):
