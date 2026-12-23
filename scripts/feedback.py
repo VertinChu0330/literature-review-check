@@ -51,13 +51,23 @@ def run(req, root=None):
                     if old and old[0] != title:
                         raise ValueError("ID already belongs to a different title")
                     db.execute("INSERT OR IGNORE INTO papers VALUES(?,?)", (paper, title))
-                    if "DOI" in p or "author" in p or "issued" in p:
+                    if set(p) - {"id", "title"}:
                         meta = catalog.paper(p, paper)
                         if meta["id"] != paper:
                             raise ValueError("Use normalized DOI as ID")
                         if "openalex_retracted" in p:
                             meta["openalex_retracted"] = p["openalex_retracted"]
-                        db.execute("INSERT OR REPLACE INTO catalog VALUES(?,?)", (paper, json.dumps(meta)))
+                        row = db.execute("SELECT metadata FROM catalog WHERE id=?", (paper,)).fetchone()
+                        merged = json.loads(row[0]) if row else {}
+                        for field, value in meta.items():
+                            if value is None or (isinstance(value, str) and not value.strip()):
+                                continue
+                            if merged.get(field) and merged[field] != value:
+                                if field in ("author", "issued", "DOI"):
+                                    raise ValueError(f"Review conflicting {field} for {paper}")
+                                continue
+                            merged[field] = value
+                        db.execute("INSERT OR REPLACE INTO catalog VALUES(?,?)", (paper, json.dumps(merged)))
                 return {"saved": len(req["papers"])}
             if action in ("feedback", "undo"):
                 paper, feature = key(req["id"]), key(req["feature"])
