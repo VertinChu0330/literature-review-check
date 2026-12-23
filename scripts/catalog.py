@@ -41,6 +41,11 @@ def paper(data, fallback=None):
                 "abstract", "URL", "volume", "issue", "page") if data.get(k)}}
 
 
+def crossref_record(m):
+    return paper({**m, "title": m["title"][0],
+                  "container-title": (m.get("container-title") or [""])[0]})
+
+
 def query(req, fetch=get):
     action = req["action"]
     if action == "verify":
@@ -50,8 +55,7 @@ def query(req, fetch=get):
         m = fetch("https://api.crossref.org/works/" + quote(d, safe="/"))["message"]
         if doi(m["DOI"]) != d:
             raise ValueError("DOI mismatch")
-        record = paper({**m, "title": m["title"][0],
-                        "container-title": (m.get("container-title") or [""])[0]})
+        record = crossref_record(m)
         norm = lambda x: " ".join(x.casefold().split())
         return {"record": record, "title_match": norm(req["title"]) == norm(record["title"])
                 if req.get("title") else None}
@@ -60,6 +64,17 @@ def query(req, fetch=get):
     start, limit = req.get("start", 0), req.get("limit", 25)
     if type(start) != int or start < 0 or type(limit) != int or not 1 <= limit <= 100:
         raise ValueError("Invalid pagination")
+    if action == "crossref_search":
+        params = {"query.bibliographic": req["query"].strip(), "rows": limit, "offset": start}
+        if not params["query.bibliographic"]:
+            raise ValueError("Empty query")
+        if req.get("journals_only"):
+            params["filter"] = "type:journal-article"
+        data = fetch("https://api.crossref.org/works?" + urlencode(params))["message"]
+        records = [crossref_record(m) for m in data["items"]
+                   if m.get("title") and m["title"][0].strip() and m.get("DOI")]
+        return {"source": "Crossref", "total": data["total-results"], "items": records,
+                "skipped": len(data["items"]) - len(records)}
     if action == "zotero":
         collection = req["collection"]
         if not re.fullmatch("[A-Z0-9]{8}", collection):
