@@ -158,8 +158,9 @@ scripts/feedback.py 的 export_csl 加 project 导出该项目全部书目的 CS
 
 当需要对多篇已审核的文献确定阅读顺序时，在本地以 UTF-8 JSON 标准输入调用 scripts/rerank.py。仅对当前候选重排，不联网、不持久化文本或向量。没有 Python 时保留逐篇审核和原有分组，不虚构计算结果。
 
-- query 使用当前研究问题。跨语言检索时依当前任务构建并记录双语检索词，补充同义词与拼写变体。关键词模式不自动翻译。matched=false 仅表示没有正匹配信号，不得解释为偏题或推荐；全部未命中时必须报告，检查语言并重试，仍无信号则转人工逐篇核对。candidates 每项含去重后的稳定 id、title、整数 tier（小者优先）、布尔 eligible，可选 abstract、openalex_retracted、feature。仅审核通过且 eligible 为 true 的条目参加。held 保留未通过或已撤稿编号，须在报告交代理由。不得根据排序反推是否合格。
-- 对有歧义的问题，检索前按研究条件确定可选 concepts（字符串二维数组，每组是同义术语）。组内任一短语命中即视为该组出现。missing_concepts 列出题名与摘要未命中的组序号，从 1 开始。同档先列全组命中项，再列需复查项。子串匹配仅提示复核，不能据此直接排除。抽查反向证据及缺摘要项。
+- 在检索前将硬条件映射到 required 数组：objective 研究目标、setting 场景、method 方法、data 数据来源、outcome 结局指标。定向研究至少核对 objective，其他项只按用户要求加入。每篇候选的 evidence 以维度为键，各项含 status（yes、no、unknown）、location（证据位置）和 reason（判断理由）。由审核者依据实际材料填写，脚本只执行判定规则。明确不符归 excluded，缺定位、缺理由或未知归 pending。检查 decisions，逐篇交代。不能把未读到当作明确不符。无 required 的兼容调用只用于已独立完成审核的排序，不代表通过证据核验。
+- query 使用当前研究问题。将对应译文放入 translations 字符串数组，程序合并各语言词项，向量仍以原查询为准。跨语言检索时依当前任务构建并记录双语检索词，补充同义词与拼写变体。关键词模式不自动翻译。matched=false 仅表示没有正匹配信号，不得解释为偏题或推荐；全部未命中时必须报告，检查语言并重试，仍无信号则转人工逐篇核对。candidates 每项含去重后的稳定 id、title、整数 tier（小者优先）、布尔 eligible，可选 abstract、openalex_retracted、feature。仅审核通过且 eligible 为 true 的条目参加。held 保留未通过或已撤稿编号，须在报告交代理由。不得根据排序反推是否合格。
+- 对有歧义的问题，检索前按研究条件确定可选 concepts（字符串二维数组，每组是同义术语）。组内任一短语命中即视为该组出现。missing_concepts 列出题名与摘要未命中的组序号，从 1 开始。同档先列全组命中项，再列需复查项。完整词序列匹配仅提示复核，不能据此直接排除。抽查反向证据及缺摘要项。
 - mode 默认为 lexical，使用 BM25，中文连续字符二元切分，加入相邻词组。可选 lsa 依赖 scikit-learn，仅对当前批次拟合 TF-IDF 与截断 SVD，适合探索。local 需配置 LRC_MODEL_DIR 指向可信的本地 Sentence Transformers 模型目录，使用 safetensors 权重，禁止远程代码。vectors 接受同一模型预计算的 vectors.model 名称、vectors.query 数值数组和 vectors.papers（键为所有合格 id，值为同维向量），不得让语言模型编造向量。向量须与本次文本一致。检查 channels 和 warning，缺依赖时披露降级，输入无效时修正后重试。
 - 每档及复核组内对 BM25 和余弦相似度的正匹配使用 RRF，常数 60，并列同名次，按通道数归一化。逐项用 MMR 减少重复，向量模式用余弦，无向量时用词项集合 Jaccard。lambda 默认 0.95，取 1 关闭多样性惩罚。参数均为启发式，不能用作质量分。保留完整列表，不能以相似为由省略独立重复研究。
 - 仅用户明确启用反馈时传 learn=true 和当前 project。混合模式仅用偏好打破同组 MMR 并列，其余并列保持原顺序。不得再串联一次 rank 覆盖结果。空白模式不传 learn 和 project。输出 items 按 id 关联原文献，报告所用通道、复核提示和影响顺序的因素。
