@@ -140,8 +140,9 @@ def run(req, root=None):
         while pool:
             def merit(i):
                 return weight*scores[i] - (1-weight)*overlap[i]
-            best = max((i for i in pool if scores[i] > 0) if any(scores[i] > 0 for i in pool) else pool, key=lambda i: (merit(i), prefs.get(i, {}).get("preference", .5)))
-            row = dict(id=best, missing_concepts=check.get(best, []), tier=tier, bm25=bm[best], cosine=sim.get(best),
+            matched = [i for i in pool if scores[i] > 0]
+            best = max(matched, key=lambda i: (merit(i), prefs.get(i, {}).get("preference", .5))) if matched else pool[0]
+            row = dict(id=best, matched=bool(matched), missing_concepts=check.get(best, []), tier=tier, bm25=bm[best], cosine=sim.get(best),
                        rrf=scores[best], redundancy=overlap[best], mmr=merit(best))
             if prefs:
                 row.update({k: prefs[best][k] for k in ("accept", "reject", "preference")})
@@ -153,6 +154,8 @@ def run(req, root=None):
                 else:
                     similarity = len(docs[i].keys() & docs[best].keys()) / max(1, len(docs[i].keys() | docs[best].keys()))
                 overlap[i] = max(overlap[i], similarity)
+    if not any(x["matched"] for x in out):
+        warning = "; ".join(filter(None, [warning, "No positive match. Check language and query terms before using this order."]))
     return dict(items=out, held=held, channels=["bm25"] + ([req["mode"]] if vectors else []),
                 warning=warning)
 
