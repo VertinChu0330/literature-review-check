@@ -60,6 +60,21 @@ class Ranking(unittest.TestCase):
         self.assertFalse(any(x["matched"] for x in result["items"]))
         self.assertEqual([x["id"] for x in result["items"]], list("abc"))
 
+    def test_required(self):
+        self.docs[0]["evidence"] = {"objective": {"status": "yes"}}
+        self.docs[1]["evidence"] = {"objective": dict(status="no", location="abstract", reason="different endpoint")}
+        self.docs[2]["evidence"] = {"objective": dict(status="yes", location="methods", reason="direct measure")}
+        r = self.rank(required=["objective"])
+        self.assertEqual(r["decisions"]["a"]["status"], "pending")
+        self.assertEqual(r["decisions"]["b"]["status"], "excluded")
+        self.assertEqual([x["id"] for x in r["items"]], ["c"])
+        self.assertFalse(self.rank(required=["data"])["items"])
+
+    def test_bilingual(self):
+        r = rerank.run(dict(query="审计", translations=["audit"], candidates=self.docs))
+        self.assertEqual(r["items"][0]["id"], "c")
+        self.assertTrue(self.rank(concepts=[["view"]])["items"][0]["missing_concepts"])
+
     def test_duplicates(self):
         self.docs.append(self.docs[0])
         with self.assertRaises(ValueError):
