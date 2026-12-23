@@ -77,7 +77,16 @@ def dense(req, texts, ids):
 
 def run(req, root=None):
     query = req["query"].strip()
+    translations = req.get("translations", [])
+    if not isinstance(translations, list) or any(not isinstance(t, str) or not t.strip() for t in translations):
+        raise ValueError("Invalid translations")
+    required = req.get("required", [])
+    if not isinstance(required, list) or any(k not in ("objective", "setting", "method", "data", "outcome") for k in required):
+        raise ValueError("Invalid required dimensions")
+    decisions = {}
     terms = set(terms_for(query))
+    for variant in translations:
+        terms.update(terms_for(variant))
     weight = req.get("lambda", 0.95)
     if not terms or not 0 <= weight <= 1:
         raise ValueError("Check query and lambda")
@@ -93,18 +102,34 @@ def run(req, root=None):
             raise ValueError("Missing or duplicate ID")
         seen.add(i)
         if item.get("eligible") is not True or item.get("openalex_retracted") is True:
+            decisions[i] = {"status": "retracted" if item.get("openalex_retracted") is True else "ineligible"}
             held.append(i)
+            continue
+        failed, unknown = [], []
+        for k in required:
+            verdict = item.get("evidence", {}).get(k, {})
+            state = verdict.get("status", "unknown")
+            if state not in ("yes", "no", "unknown"):
+                raise ValueError("Invalid evidence status")
+            if state == "unknown" or not all(isinstance(verdict.get(x), str) and verdict[x].strip()
+                                             for x in ("location", "reason")):
+                unknown.append(k)
+            elif state == "no":
+                failed.append(k)
+        if failed or unknown:
+            held.append(i)
+            decisions[i] = dict(status="excluded" if failed else "pending", failed=failed, unknown=unknown)
             continue
         if type(item["tier"]) is not int or not item["title"].strip():
             raise ValueError("Missing review tier or title")
         text = " ".join(tokens(item["title"] + " " + (item.get("abstract") or "")))
         missing = [n for n, group in enumerate(groups, 1)
-                   if not any(" ".join(tokens(term)) in text for term in group)]
+                   if not any((" " + " ".join(tokens(term)) + " ") in (" " + text + " ") for term in group)]
         if missing:
             check[i] = missing
         papers[i] = dict(item, id=i)
     if not papers:
-        return dict(items=[], held=held, channels=[], warning=None)
+        return dict(items=[], held=held, decisions=decisions, channels=[], warning=None)
     ids = list(papers)
     texts = [query] + [p["title"] + " " + (p.get("abstract") or "") for p in papers.values()]
     docs = {i: terms_for(t) for i, t in zip(ids, texts[1:])}
@@ -155,8 +180,9 @@ def run(req, root=None):
                     similarity = len(docs[i].keys() & docs[best].keys()) / max(1, len(docs[i].keys() | docs[best].keys()))
                 overlap[i] = max(overlap[i], similarity)
     if not any(x["matched"] for x in out):
+        out.sort(key=lambda row: (row["tier"], ids.index(row["id"])))
         warning = "; ".join(filter(None, [warning, "No positive match. Check language and query terms before using this order."]))
-    return dict(items=out, held=held, channels=["bm25"] + ([req["mode"]] if vectors else []),
+    return dict(items=out, held=held, decisions=decisions, channels=["bm25"] + ([req["mode"]] if vectors else []),
                 warning=warning)
 
 
