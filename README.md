@@ -33,3 +33,12 @@ Literature Review Check is a bilingual academic research skill for screening pap
 - Compare comparable research findings, test candidate research gaps against additional literature, and propose feasible, falsifiable research topics.
 
 The skill produces structured literature and evidence tables, individual paper assessments, comparative synthesis and research suggestions. It requires an agent with access to relevant research sources for online verification; unavailable full texts and ranking records are reported as unverified. It is not a substitute for expert peer review or independent systematic-review screening.
+
+
+## 可选本地学习 / Optional local feedback
+
+使用 Python 3.10+ 标准库和 SQLite 保存项目书目及明确反馈。仅调整当前候选中同档论文的展示顺序。默认关闭，支持空白模式和连续撤销。需有可持久化的用户主目录，数据未加密，不适合共享系统账号。
+
+Run `python scripts/feedback.py` with one JSON request on stdin. Explicit project feedback only reorders equally eligible candidates. Local storage is unencrypted and requires a persistent private home directory.
+
+[接口及隔离规则](SKILL.md#可选的本地反馈学习) · 本地验证 `python scripts/test_feedback.py`
