@@ -46,9 +46,9 @@ Run `python scripts/feedback.py` with one JSON request on stdin. Explicit projec
 
 ## 文献库连接 / Library integration
 
-- OpenAlex 检索候选论文，Crossref 按 DOI 核对题名和出版信息。OpenAlex 密钥通过环境变量 `OPENALEX_API_KEY` 配置。
+- OpenAlex 检索候选论文，Crossref 支持备用书目检索、期刊类型筛选及 DOI 元数据复核。OpenAlex 密钥通过环境变量 `OPENALEX_API_KEY` 配置。
 - 通过 Zotero 桌面端本地 API 只读访问指定的个人合集，或使用 CSL JSON 文件交换书目。支持题名、作者、摘要、出版信息与来源链接，实际字段取决于来源。无需上传 PDF 或反馈记录。
 - SQLite 按项目保存选定条目。默认不自动保存、不自动学习。已有数据库首次保存或导出时自动添加元数据表。
 - [调用规则](SKILL.md#可选文献库连接) · `python scripts/test_catalog.py` · `python scripts/test_feedback.py`
 
-Search OpenAlex, check DOI metadata via Crossref, read a specific local Zotero collection and exchange CSL JSON. Project storage is local. No automatic cloud sync or attachment transfer.
+Search OpenAlex or Crossref, check DOI metadata via Crossref, read a specific local Zotero collection and exchange CSL JSON. Project storage is local. No automatic cloud sync or attachment transfer.
